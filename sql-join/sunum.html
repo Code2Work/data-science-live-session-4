@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>SQL JOIN — Bağlantıyı bulmak</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+*{box-sizing:border-box}
+:root{--green:#71D000;--black:#15191F;--orange:#FF6B35;--blue:#0066C8;--teal:#2C857A;--purple:#B15CFF;--yellow:#F5C518;--code-bg:#1a1e2e;--mono:'SF Mono','JetBrains Mono','Fira Code',Menlo,monospace}
+html,body{margin:0;height:100%;background:var(--black);overflow:hidden;font-family:'Outfit',sans-serif;color:#fff}
+#sahne{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0}
+section{position:absolute;inset:0;padding:120px 150px 110px;display:none;flex-direction:column;justify-content:center;gap:30px;background:transparent}
+section.aktif{display:flex;animation:fadeIn .4s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+section.kapak,section.vurgu{align-items:center;text-align:center;background:radial-gradient(ellipse at 30% 50%,rgba(113,208,0,.08) 0%,transparent 60%),radial-gradient(ellipse at 70% 80%,rgba(44,133,122,.06) 0%,transparent 50%)}
+section.koyu:not(.kapak){background:radial-gradient(ellipse at 50% 50%,rgba(113,208,0,.06) 0%,transparent 60%)}
+.brand-bar{position:fixed;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--green),var(--teal),var(--blue));z-index:100}
+.progress-bar{position:fixed;bottom:0;left:0;height:3px;background:var(--green);transition:width .4s ease;z-index:100}
+.logo{position:fixed;top:20px;left:40px;font-size:18px;font-weight:700;color:var(--green);z-index:100;letter-spacing:-.5px}
+.logo span{color:rgba(255,255,255,.45);font-weight:400}
+.nav-hint{position:fixed;bottom:20px;left:40px;font-size:12px;color:rgba(255,255,255,.25);z-index:100}
+#sayac{position:fixed;bottom:20px;right:40px;font-size:14px;color:rgba(255,255,255,.3);z-index:100}
+h1{font-size:96px;font-weight:700;line-height:1.1;letter-spacing:-2px;margin:0}
+h2{font-size:62px;font-weight:600;line-height:1.15;letter-spacing:-1px;margin:0}
+h3{font-size:32px;font-weight:500;line-height:1.25;margin:0;color:rgba(255,255,255,.92)}
+p,li{font-size:32px;line-height:1.45;font-weight:300;color:rgba(255,255,255,.85);margin:0}
+b,strong{font-weight:600;color:#fff}
+.mono{font-family:var(--mono)}
+.ust{display:inline-block;align-self:flex-start;background:rgba(113,208,0,.15);color:var(--green);font-size:22px;font-weight:600;padding:8px 22px;border-radius:30px;text-transform:uppercase;letter-spacing:1.5px}
+.kapak .ust,.vurgu .ust{align-self:center}
+.baslik{display:flex;flex-direction:column;gap:18px}
+.alt{font-size:38px;color:rgba(255,255,255,.5);font-weight:300}
+.not{font-size:28px;color:rgba(255,255,255,.55)}
+.soru{font-size:30px;background:linear-gradient(135deg,rgba(113,208,0,.1),rgba(44,133,122,.08));border-left:5px solid var(--green);padding:16px 28px;border-radius:0 14px 14px 0;color:rgba(255,255,255,.92)}
+.soru b{color:var(--green)}
+pre{font-family:var(--mono);font-size:28px;line-height:1.5;background:var(--code-bg);color:#e6e9f2;padding:22px 32px;border-radius:16px;margin:0;white-space:pre;border:1px solid rgba(113,208,0,.15);text-align:left}
+pre b{color:var(--green)}
+pre.acik{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.kw{color:#c792ea}.fn{color:#82aaff}.num{color:#f78c6c}
+.yorum{color:#546e7a}
+.kotu{color:#ff6b6b;font-weight:700;text-decoration:underline wavy rgba(255,107,107,.7);text-underline-offset:6px}
+.iyi{color:var(--green);font-weight:700}
+.vk{color:var(--green);font-weight:600}
+.iki{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}
+.iki pre{font-size:26px}
+.yan{display:flex;gap:48px;align-items:flex-start}
+.sutun{display:flex;flex-direction:column;gap:20px;flex:1;min-width:0}
+.aciklama{display:flex;flex-direction:column;gap:12px}
+.mesaj{font-family:var(--mono);font-size:24px;line-height:1.4;color:#ffb08f;background:linear-gradient(135deg,rgba(255,107,53,.14),rgba(255,107,107,.08));border-left:4px solid var(--orange);padding:12px 20px;border-radius:0 10px 10px 0}
+.duzelt{font-size:28px}
+.hata-satir{display:flex;flex-direction:column;gap:12px;padding-top:18px;border-top:1px solid rgba(255,255,255,.1)}
+table{font-family:var(--mono);font-size:24px;border-collapse:collapse;background:var(--code-bg);border-radius:12px;overflow:hidden}
+th,td{padding:10px 20px;text-align:left;border-bottom:1px solid rgba(255,255,255,.06);color:#dfe6f0}
+th{color:var(--green);font-weight:600;font-size:22px}
+tr.eksik td{background:rgba(255,107,53,.16);color:var(--orange);font-weight:700}
+.null{font-style:italic;font-weight:400!important;opacity:.85}
+.sonuc{display:flex;flex-direction:column;gap:10px}
+.sonuc h3{color:#82aaff}
+.sonuc-baslik{font-size:22px;font-weight:600;color:var(--green);letter-spacing:1.5px}
+.buyuk{font-size:64px;font-weight:700;line-height:1.15;color:var(--green)}
+.kural{font-size:38px;font-weight:400;line-height:1.35;color:#fff}
+.kural b{color:var(--green)}
+.kutu{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:18px 26px;display:flex;flex-direction:column;gap:6px;width:270px}
+.kutu h3{color:#82aaff;font-weight:600}
+.kutu p{font-family:var(--mono);font-size:26px}
+.oklar{display:flex;align-items:center}
+.ok{font-size:56px;color:var(--green);width:90px;text-align:center;font-weight:700}
+.hap{font-family:var(--mono);font-size:28px;font-weight:600;color:#82aaff;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:12px 28px}
+.adim{opacity:0;transition:opacity .3s}
+.adim.gorunur{opacity:1}
+.ozet{font-size:36px;line-height:1.4;margin:0;padding-left:0;list-style:none;counter-reset:o}
+.ozet li{font-size:36px;margin-bottom:22px;padding-left:72px;position:relative;counter-increment:o}
+.ozet li::before{content:counter(o);position:absolute;left:0;top:4px;width:46px;height:46px;border-radius:50%;background:var(--green);color:#0d0f13;font-size:26px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.uyari{font-size:30px;font-weight:600;color:var(--orange)}
+</style>
+</head>
+<body>
+<div class="brand-bar"></div>
+<div class="logo">code2work <span>| DS Live</span></div>
+<div class="progress-bar" id="progress"></div>
+<div class="nav-hint">← → ile gezin · boşluk: sıradaki adım · f: tam ekran</div>
+<div id="sahne">
+
+<!-- 1 -->
+<section class="koyu kapak">
+<p class="ust">Canlı Ders — DS · SQL</p>
+<h1>JOIN: <span class="vk" style="font-weight:700">bağlantıyı</span> bulmak</h1>
+<p class="alt">Oklar · Takma ad · “Hepsi gelsin” · Zincir</p>
+</section>
+
+<!-- 2 -->
+<section>
+<div class="baslik"><p class="ust">ADIM 0</p><h2>Hata mesajı bir ipucu</h2></div>
+<p class="not">Bugün bilerek hatalı sorgu da çalıştıracağız. Amaç: mesajı okuyup “nereye bakmalıyım?” sorusunu cevaplamak.</p>
+<div class="hata-satir"><div class="iki"><p class="mesaj">column "..." does not exist</p><p class="duzelt">O kolon o tabloda <b>yok</b> → şemaya bak</p></div></div>
+<div class="hata-satir"><div class="iki"><p class="mesaj">missing FROM-clause entry for table "..."</p><p class="duzelt">O tablo / takma ad sorguda <b>tanımlı değil</b></p></div></div>
+<div class="hata-satir"><div class="iki"><p class="mesaj">column reference "..." is ambiguous</p><p class="duzelt">Aynı ad iki tabloda → başına <b>takma ad</b> yaz</p></div></div>
+<p class="kural" style="margin-top:20px">Yanlış cevap, nerede takıldığını gösteren en hızlı yol.</p>
+</section>
+
+<!-- 3 -->
+<section>
+<div class="baslik"><p class="ust">ADIM 1</p><h2>Tablolarda ne var?</h2></div>
+<div class="yan" style="gap:36px">
+<div class="sonuc"><h3 class="mono">students</h3><table><tr><th>id</th><th>name</th></tr><tr><td>1</td><td>Ali</td></tr><tr><td>2</td><td>Ayşe</td></tr><tr><td>3</td><td>Can</td></tr><tr class="eksik"><td>4</td><td>Zeynep</td></tr></table></div>
+<div class="sonuc"><h3 class="mono">enrollments</h3><table><tr><th>id</th><th>student_id</th><th>course_id</th></tr><tr><td>1</td><td>1</td><td>1</td></tr><tr><td>2</td><td>1</td><td>2</td></tr><tr><td>3</td><td>2</td><td>1</td></tr><tr><td>4</td><td>3</td><td>3</td></tr></table></div>
+<div class="sonuc"><h3 class="mono">courses</h3><table><tr><th>id</th><th>name</th><th>professor_id</th></tr><tr><td>1</td><td>SQL</td><td>1</td></tr><tr><td>2</td><td>Python</td><td>2</td></tr><tr><td>3</td><td>İstatistik</td><td>1</td></tr><tr class="eksik"><td>4</td><td>Excel</td><td>2</td></tr></table></div>
+<div class="sonuc"><h3 class="mono">professors</h3><table><tr><th>id</th><th>name</th></tr><tr><td>1</td><td>Prof. Demir</td></tr><tr><td>2</td><td>Prof. Kaya</td></tr><tr class="eksik"><td>3</td><td>Prof. Yıldız</td></tr></table></div>
+</div>
+<p class="not">Turuncu satırların eşi yok: <b>Zeynep</b> hiçbir derse kayıtlı değil, <b>Excel</b>'in öğrencisi yok, <b>Prof. Yıldız</b>'ın dersi yok. Ders boyunca bunları takip edeceğiz.</p>
+</section>
+
+<!-- 4 -->
+<section>
+<div class="baslik"><p class="ust">ADIM 1</p><h2>Tablolar birbirine nasıl bağlanıyor?</h2></div>
+<div class="oklar">
+<div class="kutu"><h3>students</h3><p class="vk">id</p><p>name</p></div>
+<div class="ok">←</div>
+<div class="kutu"><h3>enrollments</h3><p>id</p><p class="vk">student_id</p><p class="vk">course_id</p></div>
+<div class="ok">→</div>
+<div class="kutu"><h3>courses</h3><p class="vk">id</p><p>name</p><p class="vk">professor_id</p></div>
+<div class="ok">→</div>
+<div class="kutu"><h3>professors</h3><p class="vk">id</p><p>name</p></div>
+</div>
+<pre class="acik">enrollments.<b>student_id</b>  →  students.<b>id</b>
+enrollments.<b>course_id</b>   →  courses.<b>id</b>
+courses.<b>professor_id</b>    →  professors.<b>id</b></pre>
+<p class="kural">KURAL: <span class="mono vk">&lt;tablo&gt;_id</span> → o tablonun <span class="mono vk">id</span>'si.<br>ON koşulu hep bu oklardan biri. İsimle (<span class="mono">name = name</span>) bağlanmaz.</p>
+</section>
+
+<!-- 5 -->
+<section>
+<div class="baslik"><p class="ust">ADIM 2</p><h2>Adı uydurma, sorudaki şemadan kopyala</h2></div>
+<p class="soru"><b>Soru:</b> Her öğrencinin adını ve aldığı derslerin adını listeleyin.</p>
+<pre><span class="yorum">-- students(id, name)  enrollments(id, student_id, course_id)
+-- courses(id, name, professor_id)</span>
+SELECT s.name AS ogrenci, c.name AS ders
+FROM students AS s
+JOIN enrollments AS e ON e.student_id = s.id
+JOIN courses     AS c ON e.course_id  = c.id;</pre>
+<p class="kural">Soru şemayı zaten veriyor → yorum olarak sorgunun üstüne yapıştır, adları <b>sadece oradan</b> al.</p>
+</section>
+
+<!-- 6 -->
+<section>
+<div class="baslik"><p class="ust">ADIM 2 · EN SIK HATALAR</p><h2>Uydurulan adlar</h2></div>
+<div class="hata-satir adim"><h3>2a · Olmayan kolon <span class="not">— “Öğrencilerin adlarını listeleyin.”</span></h3>
+<div class="iki"><pre>SELECT s.<span class="kotu">student_name</span>
+FROM students AS s;</pre>
+<div class="aciklama"><p class="mesaj">HATA: column s.student_name does not exist</p><p class="duzelt">students(id, name) → kolonun adı sadece <b class="mono">name</b></p></div></div></div>
+<div class="hata-satir adim"><h3>2b · Noktadan sonra iki şey <span class="not">— “Kayıtlı derslerin numaraları.”</span></h3>
+<div class="iki"><pre>JOIN enrollments AS e
+ON <span class="kotu">e.student.id</span> = s.id;</pre>
+<div class="aciklama"><p class="mesaj">HATA: missing FROM-clause entry for table "student"</p><p class="duzelt"><b class="mono">e.student_id</b> — takma_ad.kolon, <b>tek nokta</b></p></div></div></div>
+<div class="hata-satir adim"><h3>2c · Kolonu yanlış tabloda aramak <span class="not">— “Kaydı olan öğrenciler.”</span></h3>
+<div class="iki"><pre>JOIN enrollments AS e
+ON <span class="kotu">s.student_id</span> = e.id;</pre>
+<div class="aciklama"><p class="mesaj">HATA: column s.student_id does not exist</p><p class="duzelt">student_id enrollments'ta → <b class="mono">e.student_id = s.id</b></p></div></div></div>
+</section>
+
+<!-- 7 -->
+<section>
+<div class="baslik"><p class="ust">ADIM 2 · EN SİNSİ HATA</p><h2>Hata vermeyen yanlış: isimle bağlamak</h2></div>
+<p class="soru"><b>Soru:</b> Her öğrencinin adını ve aldığı dersin adını listeleyin.</p>
+<div class="yan">
+<div class="sutun"><pre>SELECT s.name, c.name
+FROM students AS s
+JOIN courses AS c
+ON <span class="kotu">s.name = c.name</span>;</pre></div>
+<div class="sutun adim"><p class="sonuc-baslik">SONUÇ</p><p class="buyuk">0 satır</p><p class="duzelt">Hata yok, ama öğrenci adı hiçbir ders adına eşit değil.</p></div>
+</div>
+<p class="kural adim">Sonuç boş ya da tuhaf → <b>ON satırına bak:</b> yazdığın bir ok mu?</p>
+</section>
+
+<!-- 8 -->
+<section>
+<div class="baslik"><p class="ust">ADIM 3</p><h2>Takma ad: ver, sonra hep o adla çağır</h2></div>
+<div class="iki" style="align-items:start">
+<div class="kutu" style="width:auto"><p style="font-size:30px"><b>FROM students AS s</b></p><p class="duzelt" style="font-family:Rubik">→ <b>TABLOYA</b> kısa ad<br>(sorgu içinde kullanmak için)</p></div>
+<div class="kutu" style="width:auto"><p style="font-size:30px"><b>s.name AS ogrenci</b></p><p class="duzelt" style="font-family:Rubik">→ <b>KOLONA</b> yeni başlık<br>(sonuçta görünsün diye)</p></div>
+</div>
+<p class="kural adim">“s daha tanımlanmadan SELECT'te nasıl kullanıyoruz?”</p>
+<pre class="adim">SELECT s.name AS ogrenci                        <span class="iyi">-- 3. en son okunur</span>
+FROM students AS s                              <span class="iyi">-- 1. adlar burada verilir</span>
+JOIN enrollments AS e ON e.student_id = s.id;   <span class="iyi">-- 2.</span></pre>
+<p class="kural adim">Sen de önce FROM / JOIN'i yaz, en son yukarı çıkıp SELECT'i doldur.</p>
+</section>
+
+<!-- 9 -->
+<section>
+<div class="baslik"><p class="ust">ADIM 3 · HATALAR</p><h2>Takma adı karıştırmak</h2></div>
+<p class="soru"><b>Soru:</b> Öğrencilerin adlarını listeleyin (students tablosuna <b>s</b> adını verin).</p>
+<div class="hata-satir adim"><h3>3a · Başka harfle çağırmak</h3>
+<div class="iki"><pre>SELECT <span class="kotu">ch</span>.name
+FROM students AS s;</pre>
+<div class="aciklama"><p class="mesaj">HATA: missing FROM-clause entry for table "ch"</p><p class="duzelt">Tabloya “s” dedik. Hangi harfi verdiysen <b>onu</b> kullan.</p></div></div></div>
+<div class="hata-satir adim"><h3>3b · Ad verip tam adı kullanmak</h3>
+<div class="iki"><pre>SELECT <span class="kotu">students</span>.name
+FROM students AS s;</pre>
+<div class="aciklama"><p class="mesaj">HATA: invalid reference to FROM-clause entry for table "students"</p><p class="duzelt">Ad verdiysen tam ad artık geçersiz. Ya hep takma ad, ya hiç.</p></div></div></div>
+</section>
+
+<!-- 10 -->
+<section>
+<div class="baslik"><p class="ust">ADIM 4</p><h2>JOIN mi, LEFT JOIN mi?</h2></div>
+<div class="yan">
+<div class="sutun"><h3>JOIN — sadece eşleşenler</h3>
+<p class="soru" style="font-size:26px">Derse kaydı olan öğrencileri listeleyin.</p>
+<pre>SELECT s.name, e.course_id
+FROM students AS s
+<span class="iyi">JOIN</span> enrollments AS e
+ON e.student_id = s.id;</pre>
+<table class="adim"><tr><th>name</th><th>course_id</th></tr><tr><td>Ali</td><td>1</td></tr><tr><td>Ali</td><td>2</td></tr><tr><td>Ayşe</td><td>1</td></tr><tr><td>Can</td><td>3</td></tr></table>
+<p class="uyari adim">Zeynep yok: kaydı olmadığı için düştü.</p></div>
+<div class="sutun"><h3>LEFT JOIN — FROM'dakilerin hepsi</h3>
+<p class="soru" style="font-size:26px">Tüm öğrencileri listeleyin, kaydı olmayan da gelsin.</p>
+<pre>SELECT s.name, e.course_id
+FROM students AS s
+<span class="iyi">LEFT JOIN</span> enrollments AS e
+ON e.student_id = s.id;</pre>
+<table class="adim"><tr><th>name</th><th>course_id</th></tr><tr><td>Ali</td><td>1</td></tr><tr><td>Ali</td><td>2</td></tr><tr><td>Ayşe</td><td>1</td></tr><tr><td>Can</td><td>3</td></tr><tr class="eksik"><td>Zeynep</td><td class="null">NULL</td></tr></table></div>
+</div>
+</section>
+
+<!-- 11 -->
+<section class="vurgu">
+<p class="ust">KARAR KURALI</p>
+<p class="kural">Soruda şunları ara:<br>“tüm X'ler” · “X olmasa da” · “bazı X'lerin Y'si olmayabilir”</p>
+<p class="buyuk" style="font-size:84px">X'in tablosu FROM'a,<br>diğeri LEFT JOIN'e.</p>
+<p class="kural">“Sadece … olanlar” diyorsa → düz JOIN.</p>
+</section>
+
+<!-- 12 -->
+<section>
+<div class="baslik"><p class="ust">ADIM 4 · KURALI UYGULA</p><h2>Tüm dersler gelsin</h2></div>
+<p class="soru"><b>Soru:</b> Tüm dersleri ve o derse kayıtlı öğrenci numaralarını listeleyin. Öğrencisi olmayan ders de gelsin.</p>
+<div class="yan">
+<div class="sutun"><p class="kural adim">“Tüm dersler” → X = <b>ders</b> → <span class="mono">courses</span> FROM'a</p>
+<pre class="adim">SELECT c.name, e.student_id
+FROM <span class="iyi">courses</span> AS c
+LEFT JOIN enrollments AS e
+ON e.course_id = c.id;</pre></div>
+<div class="sutun adim"><table><tr><th>name</th><th>student_id</th></tr><tr><td>SQL</td><td>1</td></tr><tr><td>Python</td><td>1</td></tr><tr><td>SQL</td><td>2</td></tr><tr><td>İstatistik</td><td>3</td></tr><tr class="eksik"><td>Excel</td><td class="null">NULL</td></tr></table></div>
+</div>
+<p class="not adim">RIGHT JOIN ile de olur. Ama hep “X FROM'da + LEFT” yazarsan aklında tek kalıp kalır.</p>
+</section>
+
+<!-- 13 -->
+<section>
+<div class="baslik"><p class="ust">ADIM 4 · HATA VERMEYEN YANLIŞ</p><h2>Tabloları ters yazmak</h2></div>
+<p class="soru"><b>Soru:</b> Her öğrenciyi ve kayıtlı olduğu ders numarasını listeleyin. Bazı öğrenciler hiç kaydolmamış olabilir.</p>
+<div class="yan">
+<div class="sutun"><pre>SELECT s.name, e.course_id
+FROM <span class="kotu">enrollments</span> AS e
+LEFT JOIN <span class="kotu">students</span> AS s
+ON e.student_id = s.id;</pre></div>
+<div class="sutun adim"><table><tr><th>name</th><th>course_id</th></tr><tr><td>Ali</td><td>1</td></tr><tr><td>Ali</td><td>2</td></tr><tr><td>Ayşe</td><td>1</td></tr><tr><td>Can</td><td>3</td></tr></table>
+<p class="uyari">Hata yok, sonuç dolu… ama Zeynep yok!</p></div>
+</div>
+<p class="kural adim">“Hepsi gelsin” denen öğrencilerdi → <span class="mono">students</span> FROM'a.<br>Bitince kontrol: eşi olmayan satır (Zeynep) sonuçta var mı?</p>
+</section>
+
+<!-- 14 -->
+<section>
+<div class="baslik"><p class="ust">ADIM 5</p><h2>Zincir: okları sırayla takip et</h2></div>
+<p class="soru"><b>Soru:</b> Her öğrencinin adını ve dersini aldığı hocanın adını listeleyin.</p>
+<div class="oklar" style="gap:0"><span class="hap">students</span><span class="ok">→</span><span class="hap">enrollments</span><span class="ok">→</span><span class="hap">courses</span><span class="ok">→</span><span class="hap">professors</span></div>
+<pre>FROM students    AS s                              <span class="yorum">-- elimde: s</span>
+JOIN enrollments AS e ON e.student_id   = s.id     <span class="yorum">-- s, e</span>
+JOIN courses     AS c ON e.course_id    = c.id     <span class="yorum">-- s, e, c</span>
+JOIN professors  AS p ON c.professor_id = p.id     <span class="yorum">-- s, e, c, p</span></pre>
+<div class="hata-satir adim"><h3>5a · Zincirde atlamak</h3>
+<div class="iki"><pre>JOIN professors AS p
+ON <span class="kotu">s.professor_id</span> = p.id;</pre>
+<div class="aciklama"><p class="mesaj">HATA: column s.professor_id does not exist</p><p class="duzelt">Öğrenciden hocaya doğrudan ok yok. Aradakileri atlayamazsın.</p></div></div></div>
+</section>
+
+<!-- 15 -->
+<section>
+<div class="baslik"><p class="ust">ADIM 5</p><h2>Zincirde bir kez LEFT → hep LEFT</h2></div>
+<p class="soru"><b>Soru:</b> Tüm öğrencileri, aldıkları dersleri ve o dersin hocasını listeleyin. Hiç derse kaydolmamış öğrenci de gelsin.</p>
+<div class="yan">
+<div class="sutun" style="flex:1.3"><pre style="font-size:25px">SELECT s.name, c.name, p.name
+FROM students AS s
+<span class="iyi">LEFT JOIN</span> enrollments AS e ON e.student_id   = s.id
+<span class="iyi">LEFT JOIN</span> courses     AS c ON e.course_id    = c.id
+<span class="iyi">LEFT JOIN</span> professors  AS p ON c.professor_id = p.id;</pre>
+<p class="not adim">Sonraki satırlardan birini düz JOIN yazsaydın Zeynep'in NULL'u eşleşmez, Zeynep yine düşerdi.</p></div>
+<div class="sutun adim"><table><tr><th>öğrenci</th><th>ders</th><th>hoca</th></tr><tr><td>Ali</td><td>SQL</td><td>Prof. Demir</td></tr><tr><td>Ali</td><td>Python</td><td>Prof. Kaya</td></tr><tr><td>Ayşe</td><td>SQL</td><td>Prof. Demir</td></tr><tr><td>Can</td><td>İstatistik</td><td>Prof. Demir</td></tr><tr class="eksik"><td>Zeynep</td><td class="null">NULL</td><td class="null">NULL</td></tr></table></div>
+</div>
+</section>
+
+<!-- 16 -->
+<section class="koyu">
+<div class="baslik"><p class="ust">ÖZET</p><h2>Beş kural</h2></div>
+<ol class="ozet">
+<li><b>ON = bir ok:</b> <span class="mono">&lt;tablo&gt;_id = o tablonun id'si</span>. İsimle bağlanmaz.</li>
+<li>Adları <b>sorudaki şemadan kopyala</b>. Nokta tek: <span class="mono">takma_ad.kolon</span></li>
+<li>Takma adı FROM / JOIN'de ver, <b>hep o adla</b> çağır.</li>
+<li><b>“Tüm X”</b> → X FROM'a + LEFT. Zincirde bir kez LEFT → hep LEFT.</li>
+<li>Bitince kontrol: <b>NULL'lu satır</b> gelmesi gerekiyorsa geldi mi?</li>
+</ol>
+</section>
+
+</div>
+<div id="sayac"></div>
+<script>
+const S=[...document.querySelectorAll('section')],sahne=document.getElementById('sahne'),sayac=document.getElementById('sayac');
+let i=Math.max(0,Math.min(S.length-1,(parseInt(location.hash.slice(1))||1)-1));
+function olcek(){const k=Math.min(innerWidth/1920,innerHeight/1080);sahne.style.transform=`scale(${k}) translate(-50%,-50%)`}
+function renkle(){const K=/\b(SELECT|FROM|LEFT JOIN|RIGHT JOIN|JOIN|ON|AS|WHERE)\b/g;document.querySelectorAll('pre:not(.acik)').forEach(pre=>{const w=document.createTreeWalker(pre,NodeFilter.SHOW_TEXT);const ns=[];while(w.nextNode()){const n=w.currentNode;if(n.parentElement.closest('.yorum,.kotu,.iyi'))continue;ns.push(n)}ns.forEach(n=>{if(!K.test(n.textContent))return;K.lastIndex=0;const sp=document.createElement('span');sp.innerHTML=n.textContent.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(K,'<span class="kw">$1</span>');n.replaceWith(...sp.childNodes)})})}
+function goster(){document.getElementById('progress').style.width=(i/(S.length-1)*100)+'%';S.forEach((s,j)=>s.classList.toggle('aktif',j===i));sayac.textContent=(i+1)+' / '+S.length;history.replaceState(null,'','#'+(i+1))}
+function ileri(){const a=S[i].querySelector('.adim:not(.gorunur)');if(a){a.classList.add('gorunur');return}if(i<S.length-1){i++;goster()}}
+function geri(){const g=S[i].querySelectorAll('.adim.gorunur');if(g.length){g[g.length-1].classList.remove('gorunur');return}if(i>0){i--;S[i].querySelectorAll('.adim').forEach(a=>a.classList.add('gorunur'));goster()}}
+addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();ileri()}else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();geri()}else if(e.key==='f'){document.documentElement.requestFullscreen?.()}});
+addEventListener('click',e=>{e.clientX>innerWidth/3?ileri():geri()});
+addEventListener('resize',olcek);renkle();olcek();goster();
+</script>
+</body>
+</html>
